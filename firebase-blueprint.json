@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized DNS Creative administrator UID record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150,
+          "description": "Verified administrator email address."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Private customer profile containing PII isolated to owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Customer full name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150,
+          "description": "Customer email address."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Ethiopian or international phone number."
+        },
+        "company": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional business or organization name."
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["en", "am", "om"],
+          "description": "Preferred UI language code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "fullName", "email", "phone", "company", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "ProjectRequest": {
+      "title": "ProjectRequest",
+      "description": "Customer-submitted request for a DNS Creative service.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique request ID matching the document ID."
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the customer submitting the request."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Name of the customer."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30,
+          "pattern": "^[+0-9\\s\\-()]{6,30}$",
+          "description": "Contact phone number."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "Contact email address."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["website", "mobile", "design", "ai", "marketing"],
+          "description": "Requested DNS Creative service category."
+        },
+        "budget": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional estimated budget range."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Project goals and requirements."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "reviewing", "approved", "converted", "declined"],
+          "description": "Server-validated request review status."
+        },
+        "adminNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional internal/client-visible note from an administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": ["id", "customerId", "customerName", "phone", "email", "serviceType", "budget", "description", "status", "adminNote", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Active or completed DNS Creative client project.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique project ID matching the document ID."
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the customer who owns this project."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Customer display name."
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Optional originating project request ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Project title."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["website", "mobile", "design", "ai", "marketing"],
+          "description": "Service category."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["discovery", "design", "development", "review", "completed", "on_hold"],
+          "description": "Current delivery status."
+        },
+        "progress": {
+          "type": "number",
+          "description": "Completion percentage between 0 and 100."
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Optional target delivery date (ISO or readable)."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500,
+          "description": "Project scope summary."
+        },
+        "latestUpdate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Most recent milestone summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["id", "customerId", "customerName", "requestId", "title", "service", "status", "progress", "dueDate", "summary", "latestUpdate", "createdAt", "updatedAt"]
+    },
+    "ProjectUpdate": {
+      "title": "ProjectUpdate",
+      "description": "Append-only milestone update attached to a project subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique update ID matching document ID."
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent project ID."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin posting the update."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Name of the author."
+        },
+        "milestone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional milestone label."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000,
+          "description": "Detailed progress update message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update creation."
+        }
+      },
+      "required": ["id", "projectId", "authorId", "authorName", "milestone", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Trusted administrator UID allowlist checked by server rules."
+    },
+    "/customers/{userId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Private customer profiles strictly accessible to owner or admin."
+    },
+    "/projectRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ProjectRequest" },
+      "description": "Customer service requests accessible only to submitting customer or admin."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Client projects managed by admins and read-only to owning customer."
+    },
+    "/projects/{projectId}/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/ProjectUpdate" },
+      "description": "Master-gated project progress updates subcollection."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#0A0A0A"/>
+  <!-- Outer precision D frame -->
+  <path d="M120 132H248C324.215 132 386 193.785 386 270C386 346.215 324.215 408 248 408H120V132Z" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="miter"/>
+  <!-- Diagonal electric orange N energy stroke cutting cleanly through -->
+  <path d="M196 344V196L318 344V196" fill="none" stroke="#FF5A00" stroke-width="32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Corner signal mark -->
+  <rect x="120" y="92" width="68" height="16" fill="#FF5A00"/>
+</svg>

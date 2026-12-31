@@ -1,0 +1,13 @@
+{
+  "appId": "et.dnscreative.app",
+  "appName": "DNS Creative",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0A0A0A"
+  }
+}

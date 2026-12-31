@@ -1,0 +1,6 @@
+{
+  "name": "DNS Creative",
+  "description": "Building the Digital Future. Official multilingual mobile & web app for DNS Creative in Ethiopia featuring service catalog, project requests, secure customer dashboard, and admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

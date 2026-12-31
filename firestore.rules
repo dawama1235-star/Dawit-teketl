@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global hardened helper primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidRequiredString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidService(svc) {
+      return svc in ['website', 'mobile', 'design', 'ai', 'marketing'];
+    }
+
+    // Server-verified admin check (NEVER trusts client claims or unverified email)
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'dawama1235@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Entity validation blueprints (called on both create and update)
+    // ------------------------------------------------------------------
+    function isValidAdminDoc(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.uid == adminId
+        && isValidId(data.uid)
+        && isValidRequiredString(data.email, 5, 150)
+        && data.addedBy == request.auth.uid
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'phone', 'company', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'phone', 'company', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidRequiredString(data.fullName, 2, 100)
+        && isValidRequiredString(data.email, 5, 150)
+        && isValidOptionalString(data.phone, 30)
+        && isValidOptionalString(data.company, 100)
+        && data.preferredLang in ['en', 'am', 'om']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectRequest(data, requestId) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'phone', 'email', 'serviceType', 'budget', 'description', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'customerId', 'customerName', 'phone', 'email', 'serviceType', 'budget', 'description', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && data.id == requestId
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && isValidRequiredString(data.customerName, 2, 100)
+        && isValidRequiredString(data.phone, 6, 30)
+        && data.phone.matches('^[+0-9\\s\\-()]{6,30}$')
+        && isValidOptionalString(data.email, 150)
+        && isValidService(data.serviceType)
+        && isValidOptionalString(data.budget, 60)
+        && isValidRequiredString(data.description, 10, 2000)
+        && data.status in ['pending', 'reviewing', 'approved', 'converted', 'declined']
+        && isValidOptionalString(data.adminNote, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'requestId', 'title', 'serviceType', 'status', 'progress', 'dueDate', 'summary', 'latestUpdate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'customerId', 'customerName', 'requestId', 'title', 'serviceType', 'status', 'progress', 'dueDate', 'summary', 'latestUpdate', 'createdAt', 'updatedAt'])
+        && data.id == projectId
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && isValidRequiredString(data.customerName, 2, 100)
+        && isValidOptionalString(data.requestId, 128)
+        && isValidRequiredString(data.title, 3, 120)
+        && isValidService(data.serviceType)
+        && data.status in ['discovery', 'design', 'development', 'review', 'completed', 'on_hold']
+        && (data.progress is int || data.progress is float)
+        && data.progress >= 0
+        && data.progress <= 100
+        && isValidOptionalString(data.dueDate, 30)
+        && isValidOptionalString(data.summary, 1500)
+        && isValidOptionalString(data.latestUpdate, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectUpdate(data, projectId, updateId) {
+      return data.keys().hasAll(['id', 'projectId', 'authorId', 'authorName', 'milestone', 'message', 'createdAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'authorId', 'authorName', 'milestone', 'message', 'createdAt'])
+        && data.id == updateId
+        && isValidId(data.id)
+        && data.projectId == projectId
+        && isValidId(data.projectId)
+        && data.authorId == request.auth.uid
+        && isValidId(data.authorId)
+        && isValidRequiredString(data.authorName, 2, 100)
+        && isValidOptionalString(data.milestone, 80)
+        && isValidRequiredString(data.message, 2, 1000)
+        && data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{adminId} — Trusted server-checked admin allowlist
+    // ------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminDoc(incoming(), adminId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // ------------------------------------------------------------------
+    // /customers/{userId} — PII-isolated private customer profiles
+    // ------------------------------------------------------------------
+    match /customers/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidCustomer(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidCustomer(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'company', 'preferredLang', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'company', 'preferredLang', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ------------------------------------------------------------------
+    // /projectRequests/{requestId} — Service requests (owner/admin only)
+    // ------------------------------------------------------------------
+    match /projectRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().customerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(requestId)
+        && isValidProjectRequest(incoming(), requestId)
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(requestId)
+        && isValidProjectRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(requestId) && (
+        isAdmin() ||
+        (isVerified() && existing().customerId == request.auth.uid && existing().status == 'pending')
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // /projects/{projectId} — Managed client projects
+    // ------------------------------------------------------------------
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().customerId == request.auth.uid || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'serviceType', 'status', 'progress', 'dueDate', 'summary', 'latestUpdate', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(projectId);
+
+      // ----------------------------------------------------------------
+      // /projects/{projectId}/updates/{updateId} — Master Gate updates
+      // ----------------------------------------------------------------
+      match /updates/{updateId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(updateId) && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/projects/$(projectId)).data.customerId == request.auth.uid
+        );
+        allow list: if isSignedIn() && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/projects/$(projectId)).data.customerId == request.auth.uid
+        );
+        allow create: if isAdmin()
+          && isValidId(projectId)
+          && isValidId(updateId)
+          && exists(/databases/$(database)/documents/projects/$(projectId))
+          && isValidProjectUpdate(incoming(), projectId, updateId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(projectId) && isValidId(updateId);
+      }
+    }
+  }
+}
